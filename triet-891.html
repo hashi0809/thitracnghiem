@@ -253,6 +253,18 @@ body.dark{background-image:none}
   .topbar{position:fixed!important;top:0;left:0;right:0;z-index:50;transform:translateY(0);transition:transform .25s ease;will-change:transform}
   .topbar.header-hidden{transform:translateY(-110%)}
 }
+
+/* quiz top navigation + auto-next 24-12 */
+.quiz-top-nav,.quiz-bottom-nav{display:flex;gap:8px;flex-wrap:wrap}
+.quiz-top-nav{margin-bottom:10px}
+.quiz-top-nav button,.quiz-bottom-nav button{padding:9px 13px;font-size:14px;border-radius:11px}
+.auto-next{margin:0 0 10px;padding:8px 12px;border:1.5px solid var(--green);border-radius:10px;font-weight:700;font-size:14px;color:var(--green)}
+body.dark .auto-next{border-color:#a855f7;color:#e9d5ff;background:#1e0f38}
+@media(max-width:640px){
+  .quiz-top-nav,.quiz-bottom-nav{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .quiz-top-nav button,.quiz-bottom-nav button{width:100%;min-width:0;padding:9px 5px;font-size:13.5px;line-height:1.2;white-space:normal}
+  .auto-next{font-size:13px;padding:7px 9px}
+}
 </style>
 </head>
 
@@ -376,6 +388,13 @@ body.dark{background-image:none}
 <div id="quizView" class="hidden">
 <main>
 <section class="card">
+<div class="quiz-top-nav">
+<button class="secondary" id="prevBtn">Câu trước</button>
+<button class="secondary" id="nextBtn">Câu sau</button>
+<button class="green" id="finishBtn">Nộp bài / Xem kết quả</button>
+<button class="secondary" id="quitBtn">Thoát về trang chủ</button>
+</div>
+<div class="auto-next hidden" id="autoNextText" role="status" aria-live="polite"></div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
 <span class="badge" id="modeBadge"></span>
 <span id="quizProgressText"></span>
@@ -383,12 +402,13 @@ body.dark{background-image:none}
 </div>
 <div class="progress" style="margin:14px 0"><div id="progressBar" style="width:0%"></div></div>
 <div id="quizBox"></div>
+<div class="auto-next hidden" id="autoNextText2" role="status" aria-live="polite" style="margin-top:10px"></div>
 <div class="navgrid" id="quizNav" style="margin:14px 0"></div>
-<div style="display:flex;gap:10px;flex-wrap:wrap">
-<button class="secondary" id="prevBtn">Câu trước</button>
-<button class="secondary" id="nextBtn">Câu sau</button>
-<button class="green" id="finishBtn">Nộp bài / Xem kết quả</button>
-<button class="secondary" id="quitBtn">Thoát về trang chủ</button>
+<div class="quiz-bottom-nav">
+<button class="secondary" id="prevBtn2">Câu trước</button>
+<button class="secondary" id="nextBtn2">Câu sau</button>
+<button class="green" id="finishBtn2">Nộp bài / Xem kết quả</button>
+<button class="secondary" id="quitBtn2">Thoát về trang chủ</button>
 </div>
 </section>
 </main>
@@ -643,7 +663,32 @@ $('clearBtn').addEventListener('click', ()=>{ if(!confirm('Xóa toàn bộ môn 
 
 // Quiz
 function shuffleArr(a){ for(let i=a.length-1;i>0;i--){ let j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+let autoNextTimer=null, autoNextTick=null;
+function setAutoNextText(txt){
+  ['autoNextText','autoNextText2'].forEach(function(id){ let el=$(id); if(!el) return; if(txt){ el.textContent=txt; el.classList.remove('hidden'); } else { el.textContent=''; el.classList.add('hidden'); } });
+}
+function cancelAutoNext(){
+  if(autoNextTimer){ clearTimeout(autoNextTimer); autoNextTimer=null; }
+  if(autoNextTick){ clearInterval(autoNextTick); autoNextTick=null; }
+  setAutoNextText('');
+}
+function scheduleAutoNext(){
+  cancelAutoNext();
+  if(mode!=='review') return;
+  if(currentIndex>=session.length-1){ setAutoNextText('Câu cuối rồi, không tự nộp bài. Bấm Nộp bài / Xem kết quả khi sẵn sàng.'); return; }
+  let remain=5;
+  setAutoNextText('Đã chọn đáp án · Tự chuyển câu kế sau '+remain+' giây · Bấm Câu trước / Câu sau / Nộp bài để hủy');
+  autoNextTick=setInterval(function(){
+    remain--;
+    if(remain>0) setAutoNextText('Đã chọn đáp án · Tự chuyển câu kế sau '+remain+' giây · Bấm Câu trước / Câu sau / Nộp bài để hủy');
+  },1000);
+  autoNextTimer=setTimeout(function(){
+    cancelAutoNext();
+    if(mode==='review' && currentIndex<session.length-1){ currentIndex++; renderQuiz(); }
+  },5000);
+}
 function startQuiz(m, pool, subjectName){
+  cancelAutoNext();
   mode=m; lastSubjectName=subjectName||'';
   let list=pool.map(q=>JSON.parse(JSON.stringify(q)));
   if($('shuffleQ').checked) shuffleArr(list);
@@ -689,18 +734,27 @@ function renderQuiz(animate){
   $('quizBox').innerHTML=html;
   $('quizBox').classList.remove('quiz-in');
   if(animate){ void $('quizBox').offsetWidth; $('quizBox').classList.add('quiz-in'); }
-  $('quizBox').querySelectorAll('[data-opt]').forEach(btn=>btn.addEventListener('click', ()=>{ let i=parseInt(btn.dataset.opt,10); if(mode==='review'){ if(reviewLocked[currentIndex]) return; answers[currentIndex]=i; reviewLocked[currentIndex]=true; trietRecord(session[currentIndex], i===session[currentIndex].answer); } else answers[currentIndex]=i; renderQuiz(false); }));
+  $('quizBox').querySelectorAll('[data-opt]').forEach(btn=>btn.addEventListener('click', ()=>{ let i=parseInt(btn.dataset.opt,10); if(mode==='review'){ if(reviewLocked[currentIndex]) return; answers[currentIndex]=i; reviewLocked[currentIndex]=true; trietRecord(session[currentIndex], i===session[currentIndex].answer); renderQuiz(false); scheduleAutoNext(); } else { answers[currentIndex]=i; renderQuiz(false); } }));
   $('flagBtn').addEventListener('click', ()=>{ flagged[currentIndex]=!flagged[currentIndex]; renderQuiz(false); });
   $('starBtn').addEventListener('click', ()=>{ q.difficult=!q.difficult; let subj=subjects.find(s=>s.questions.some(x=>x.q===q.q)); if(subj){ let orig=subj.questions.find(x=>x.q===q.q); if(orig) orig.difficult=q.difficult; } save(); renderQuiz(false); });
   $('quizNav').innerHTML=session.map((qq,i)=>{ let cls='secondary'; if(answers[i]!==null) cls='done'; if(flagged[i]) cls+=' flagged'; if(i===currentIndex) cls+=' current'; return '<button class="'+cls+'" data-nav="'+i+'">'+(i+1)+'</button>'; }).join('');
-  $('quizNav').querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click', ()=>{ currentIndex=parseInt(b.dataset.nav,10); renderQuiz(); }));
+  $('quizNav').querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click', ()=>{ cancelAutoNext(); currentIndex=parseInt(b.dataset.nav,10); renderQuiz(); }));
   tex();
 }
-$('prevBtn').addEventListener('click', ()=>{ if(currentIndex>0){ currentIndex--; renderQuiz(); } });
-$('nextBtn').addEventListener('click', ()=>{ if(currentIndex<session.length-1){ currentIndex++; renderQuiz(); } });
-$('finishBtn').addEventListener('click', submitQuiz);
-$('quitBtn').addEventListener('click', ()=>{ stopTimer(); showView('homeView'); renderSubjects(); });
+function goPrevQuestion(){ cancelAutoNext(); if(currentIndex>0){ currentIndex--; renderQuiz(); } }
+function goNextQuestion(){ cancelAutoNext(); if(currentIndex<session.length-1){ currentIndex++; renderQuiz(); } }
+function finishFromNav(){ cancelAutoNext(); submitQuiz(); }
+function quitFromNav(){ cancelAutoNext(); stopTimer(); showView('homeView'); renderSubjects(); }
+$('prevBtn').addEventListener('click', goPrevQuestion);
+$('nextBtn').addEventListener('click', goNextQuestion);
+$('finishBtn').addEventListener('click', finishFromNav);
+$('quitBtn').addEventListener('click', quitFromNav);
+$('prevBtn2').addEventListener('click', goPrevQuestion);
+$('nextBtn2').addEventListener('click', goNextQuestion);
+$('finishBtn2').addEventListener('click', finishFromNav);
+$('quitBtn2').addEventListener('click', quitFromNav);
 function submitQuiz(){
+  cancelAutoNext();
   stopTimer();
   let correct=0,wrong=0,blank=0;
   session.forEach((q,i)=>{ if(answers[i]===null) blank++; else if(answers[i]===q.answer) correct++; else wrong++; if(answers[i]!==null) trietRecord(q, answers[i]===q.answer); });
