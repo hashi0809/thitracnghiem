@@ -221,6 +221,32 @@ body.dark{background-image:none}
 .triet-bar{height:10px;background:var(--line-soft);border-radius:5px;margin-top:12px;overflow:hidden}
 .triet-bar i{display:block;height:100%;background:var(--green);width:0}
 @media(max-width:600px){.triet-prog{grid-template-columns:repeat(2,1fr)}}
+
+/* mobile compact header fix 24-12 */
+@media(max-width:640px){
+  .topbar{position:static;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;padding:8px 12px 10px}
+  .logo{font-size:16px;gap:7px;line-height:1.15}
+  .logo svg{width:22px;height:22px;flex:0 0 22px}
+  .logo small{font-size:11px}
+  .nav{display:grid;grid-template-columns:1.35fr 1.25fr .55fr .45fr .55fr .95fr;gap:5px;flex-wrap:nowrap;width:100%}
+  .nav button.small{width:100%;min-width:0;padding:7px 2px;font-size:12.5px;line-height:1.15;border-radius:9px;white-space:nowrap}
+  header.hero{margin:10px 10px 0;padding:16px 16px 18px;border-radius:16px}
+  .stamp{font-size:10.5px;padding:4px 9px}
+  header.hero h1{font-size:27px;line-height:1.12;margin:10px 0 8px;max-width:none}
+  header.hero p{font-size:14px;line-height:1.45}
+  .hero-actions{margin-top:14px;gap:8px;flex-wrap:nowrap}
+  .hero-actions button{flex:1;padding:10px 8px;font-size:14px;border-radius:11px;white-space:nowrap}
+  .chips{display:none}
+  main{padding:12px 10px 36px}
+  .card{padding:16px 14px;margin-bottom:14px}
+  h2{font-size:20px}
+  .triet-prog{grid-template-columns:repeat(3,1fr);gap:7px}
+  .triet-prog .stat{padding:9px 3px}
+  .triet-prog .stat b{font-size:20px}
+  .triet-prog .stat span{font-size:11px}
+  button{padding:10px 14px}
+  .opt{padding:12px;gap:10px}
+}
 </style>
 </head>
 
