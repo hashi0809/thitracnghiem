@@ -214,7 +214,7 @@ body.dark .topbar,body.dark .card,body.dark .sub,body.dark .stat,body.dark .char
 body.dark .opt{background:#120826!important}
 body{background-image:none}
 body.dark{background-image:none}
-.triet-prog{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+.triet-sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}.triet-sets button{text-align:left;line-height:1.35}.triet-sets button small{display:block;font-weight:600;opacity:.85}.triet-prog{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
 .triet-prog .stat{text-align:center;padding:12px 6px;border-radius:12px}
 .triet-prog .stat b{display:block;font-size:24px;line-height:1.2}
 .triet-prog .stat span{font-size:12.5px;color:var(--ink-soft)}
@@ -305,10 +305,13 @@ body.dark .auto-next{border-color:#a855f7;color:#e9d5ff;background:#1e0f38}
 <div class="triet-bar"><i id="tpBar"></i></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
 <button class="green" id="tpReviewBtn">Ôn 891 câu Triết</button>
-<button id="tpExamBtn">Thi thử 40 câu Triết</button>
+<button id="tpExamBtn">Đề ngẫu nhiên 40 câu (có thể trùng)</button>
 <button class="secondary" id="tpWrongBtn">Ôn câu đã sai</button>
 <button class="secondary" id="tpResetBtn">Xóa tiến độ Triết</button>
 </div>
+<h3 style="margin:20px 0 4px">23 đề cố định không trùng nhau</h3>
+<p class="muted" style="margin:0">Đề 1–22 mỗi đề 40 câu, phủ 880 câu. Đề 23 chỉ còn 11 câu cuối vì ngân hàng có 891 câu. Làm hết 23 đề là hết 891 câu, không câu nào lặp giữa các đề. Đề ngẫu nhiên ở trên bốc 40 câu bất kỳ nên có thể trùng.</p>
+<div class="triet-sets" id="tpSets"></div>
 </section>
 
 <main>
@@ -452,6 +455,27 @@ function renderTrietProg(){
   let right=Object.values(trietProg).filter(v=>v===1).length;
   let wrong=done-right, left=891-done, pct=Math.round(done/891*100);
   if($('tpDone')){ $('tpDone').textContent=done; $('tpRight').textContent=right; $('tpWrong').textContent=wrong; $('tpLeft').textContent=left; $('tpPct').textContent=pct+'%'; $('tpBar').style.width=pct+'%'; }
+  renderTrietSets();
+}
+function trietSetQuestions(n){ return TRIET891.slice((n-1)*40, Math.min(n*40, TRIET891.length)); }
+function renderTrietSets(){
+  let box=$('tpSets'); if(!box) return;
+  let html='';
+  for(let n=1;n<=23;n++){
+    let qs=trietSetQuestions(n);
+    let d=qs.filter(q=>trietProg[q._tid]!==undefined).length;
+    let r=qs.filter(q=>trietProg[q._tid]===1).length;
+    let label=d===0?'Chưa làm':(d===qs.length?'Đã làm xong':'Đang làm dở');
+    html+='<button class="secondary" data-tpset="'+n+'">Đề '+n+' · '+qs.length+' câu<small>'+label+' · '+d+'/'+qs.length+' · đúng '+r+'</small></button>';
+  }
+  box.innerHTML=html;
+  box.querySelectorAll('[data-tpset]').forEach(function(b){ b.addEventListener('click', function(){
+    let n=parseInt(b.dataset.tpset,10);
+    selectedSubject=subjects.find(s=>s.id==='triet-hoc-mac-lenin-891');
+    let qs=trietSetQuestions(n);
+    $('numQ').value=qs.length; $('timeMin').value=qs.length;
+    startQuiz('exam', qs, 'Triết · Đề '+n+' cố định ('+qs.length+' câu)');
+  }); });
 }
 function ensureTriet891(){
   subjects=subjects.filter(s=>s.id!=='triet-hoc-mac-lenin-891');
@@ -894,7 +918,7 @@ function ensureTrietGiuaKy(){
   ensureTriet891();
   applyTheme(); applyFs(); renderSubjects(); renderHistory(); renderTrietProg();
   $('tpReviewBtn').addEventListener('click', ()=>{ selectedSubject=subjects.find(s=>s.id==='triet-hoc-mac-lenin-891'); $('numQ').value=891; startQuiz('review', selectedSubject.questions.slice(), selectedSubject.name); });
-  $('tpExamBtn').addEventListener('click', ()=>{ selectedSubject=subjects.find(s=>s.id==='triet-hoc-mac-lenin-891'); $('numQ').value=40; $('timeMin').value=40; let pool=selectedSubject.questions.slice(); shuffleArr(pool); startQuiz('exam', pool.slice(0,40), selectedSubject.name); });
+  $('tpExamBtn').addEventListener('click', ()=>{ selectedSubject=subjects.find(s=>s.id==='triet-hoc-mac-lenin-891'); $('numQ').value=40; $('timeMin').value=40; let pool=selectedSubject.questions.slice(); shuffleArr(pool); startQuiz('exam', pool.slice(0,40), 'Triết · Đề ngẫu nhiên 40 câu'); });
   $('tpWrongBtn').addEventListener('click', ()=>{ let wrong=TRIET891.filter(q=>trietProg[q._tid]===0); if(!wrong.length){ alert('Chưa có câu Triết nào đã sai.'); return; } selectedSubject=subjects.find(s=>s.id==='triet-hoc-mac-lenin-891'); startQuiz('review', wrong, selectedSubject.name); });
   $('tpResetBtn').addEventListener('click', ()=>{ if(!confirm('Xóa toàn bộ tiến độ 891 câu Triết?')) return; trietProg={}; trietSave(); });
 })();
