@@ -247,6 +247,12 @@ body.dark{background-image:none}
   button{padding:10px 14px}
   .opt{padding:12px;gap:10px}
 }
+
+/* mobile auto-hide header fix 24-12 v2 */
+@media(max-width:640px){
+  .topbar{position:fixed!important;top:0;left:0;right:0;z-index:50;transform:translateY(0);transition:transform .25s ease;will-change:transform}
+  .topbar.header-hidden{transform:translateY(-110%)}
+}
 </style>
 </head>
 
@@ -837,6 +843,36 @@ function ensureTrietGiuaKy(){
   $('tpExamBtn').addEventListener('click', ()=>{ selectedSubject=subjects.find(s=>s.id==='triet-hoc-mac-lenin-891'); $('numQ').value=40; $('timeMin').value=40; let pool=selectedSubject.questions.slice(); shuffleArr(pool); startQuiz('exam', pool.slice(0,40), selectedSubject.name); });
   $('tpWrongBtn').addEventListener('click', ()=>{ let wrong=TRIET891.filter(q=>trietProg[q._tid]===0); if(!wrong.length){ alert('Chưa có câu Triết nào đã sai.'); return; } selectedSubject=subjects.find(s=>s.id==='triet-hoc-mac-lenin-891'); startQuiz('review', wrong, selectedSubject.name); });
   $('tpResetBtn').addEventListener('click', ()=>{ if(!confirm('Xóa toàn bộ tiến độ 891 câu Triết?')) return; trietProg={}; trietSave(); });
+})();
+</script>
+
+<script>
+(function(){
+  var bar=document.querySelector('.topbar');
+  if(!bar) return;
+  var lastY=window.scrollY||0;
+  var ticking=false;
+  function isMobile(){ return window.matchMedia('(max-width:640px)').matches; }
+  function syncPad(){
+    if(isMobile()){ document.body.style.paddingTop=bar.offsetHeight+'px'; }
+    else { document.body.style.paddingTop=''; bar.classList.remove('header-hidden'); }
+  }
+  function onScroll(){
+    var y=window.scrollY||0;
+    if(isMobile()){
+      if(y<80){ bar.classList.remove('header-hidden'); }
+      else if(y>140 && y>lastY+6){ bar.classList.add('header-hidden'); }
+      else if(y<lastY-6){ bar.classList.remove('header-hidden'); }
+    }
+    lastY=y;
+    ticking=false;
+  }
+  window.addEventListener('scroll',function(){
+    if(!ticking){ ticking=true; window.requestAnimationFrame(onScroll); }
+  },{passive:true});
+  window.addEventListener('resize',syncPad);
+  bar.addEventListener('focusin',function(){ bar.classList.remove('header-hidden'); });
+  syncPad();
 })();
 </script>
 </body>
