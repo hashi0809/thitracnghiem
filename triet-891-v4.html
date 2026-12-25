@@ -304,11 +304,13 @@ body.dark .auto-next{border-color:#a855f7;color:#e9d5ff;background:#1e0f38}
 </div>
 <div class="triet-bar"><i id="tpBar"></i></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+<button class="green" id="tpFocusBtn">⭐ Đề trọng tâm chương 3+ · 40 câu</button>
 <button class="green" id="tpReviewBtn">Ôn 891 câu Triết</button>
 <button id="tpExamBtn">Đề ngẫu nhiên 40 câu (có thể trùng)</button>
 <button class="secondary" id="tpWrongBtn">Ôn câu đã sai</button>
 <button class="secondary" id="tpResetBtn">Xóa tiến độ Triết</button>
 </div>
+<p class="muted" style="margin:10px 0 0">⭐ <b>Đề trọng tâm chương 3+</b>: 38 câu chương 3 trở lên/câu 150 trở lên, trong đó 18 câu cơ sở hạ tầng / kiến trúc thượng tầng, lẫn 2 câu chương 1. Chọn đáp án hiện đúng/sai, tự chuyển câu sau 5 giây, chưa chọn đứng yên.</p>
 <h3 style="margin:20px 0 4px">23 đề cố định không trùng nhau</h3>
 <p class="muted" style="margin:0">Đề 1–22 mỗi đề 40 câu, phủ 880 câu. Đề 23 chỉ còn 11 câu cuối vì ngân hàng có 891 câu. Làm hết 23 đề là hết 891 câu, không câu nào lặp giữa các đề. Đề ngẫu nhiên ở trên bốc 40 câu bất kỳ nên có thể trùng.</p>
 <div class="triet-sets" id="tpSets"></div>
@@ -918,6 +920,7 @@ function ensureTrietGiuaKy(){
   ensureTriet891();
   applyTheme(); applyFs(); renderSubjects(); renderHistory(); renderTrietProg();
   $('tpReviewBtn').addEventListener('click', ()=>{ selectedSubject=subjects.find(s=>s.id==='triet-hoc-mac-lenin-891'); $('numQ').value=891; startQuiz('review', selectedSubject.questions.slice(), selectedSubject.name); });
+  $('tpFocusBtn').addEventListener('click', ()=>{ selectedSubject=subjects.find(s=>s.id==='triet-hoc-mac-lenin-891'); let tids=[816, 817, 818, 819, 820, 821, 822, 13, 825, 827, 828, 829, 830, 834, 312, 721, 722, 648, 778, 520, 523, 525, 561, 562, 563, 790, 800, 802, 804, 11, 806, 808, 809, 658, 661, 666, 673, 695, 838, 844]; let qs=tids.map(id=>selectedSubject.questions.find(q=>q._tid===id)).filter(Boolean); $('numQ').value=qs.length; let sh=$('shuffleQ').checked; $('shuffleQ').checked=false; startQuiz('review', qs, 'Triết · Đề trọng tâm chương 3+ (40 câu)'); $('shuffleQ').checked=sh; });
   $('tpExamBtn').addEventListener('click', ()=>{ selectedSubject=subjects.find(s=>s.id==='triet-hoc-mac-lenin-891'); $('numQ').value=40; $('timeMin').value=40; let pool=selectedSubject.questions.slice(); shuffleArr(pool); startQuiz('exam', pool.slice(0,40), 'Triết · Đề ngẫu nhiên 40 câu'); });
   $('tpWrongBtn').addEventListener('click', ()=>{ let wrong=TRIET891.filter(q=>trietProg[q._tid]===0); if(!wrong.length){ alert('Chưa có câu Triết nào đã sai.'); return; } selectedSubject=subjects.find(s=>s.id==='triet-hoc-mac-lenin-891'); startQuiz('review', wrong, selectedSubject.name); });
   $('tpResetBtn').addEventListener('click', ()=>{ if(!confirm('Xóa toàn bộ tiến độ 891 câu Triết?')) return; trietProg={}; trietSave(); });
